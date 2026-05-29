@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="ko" class="h-full bg-slate-50 text-slate-900 transition-colors duration-200">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PlanFlow - 스마트 일정 관리 시스템</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+        /* Glassmorphism utility */
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .dark .glass {
+            background: rgba(30, 41, 59, 0.7);
+        }
+    </style>
+</head>
+<body class="h-full flex overflow-hidden dark:bg-slate-900 dark:text-slate-100">
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 flex flex-col justify-between">
+        <div>
+            <!-- Logo area -->
+            <div class="p-6 flex items-center gap-3 border-b border-slate-100 dark:border-slate-700">
+                <div class="h-10 w-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-200 dark:shadow-none">
+                    <i class="fa-solid fa-calendar-check text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-none text-indigo-600 dark:text-indigo-400">PlanFlow</h1>
+                    <span class="text-xs text-slate-400 dark:text-slate-500">Smart Scheduler</span>
+                </div>
+            </div>
+
+            <!-- Profile Widget -->
+            <div class="p-4 mx-4 my-4 rounded-xl bg-slate-50 dark:bg-slate-700/50 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center text-indigo-600 dark:text-indigo-300 font-bold">
+                    User
+                </div>
+                <div class="flex-1 overflow-hidden">
+                    <h4 class="text-sm font-semibold truncate">환영합니다! 👋</h4>
+                    <p class="text-xs text-slate-400 dark:text-slate-500 truncate" id="today-formatted-date">오늘도 멋진 하루 되세요.</p>
+                </div>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="px-4 space-y-1">
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all text-indigo-600 bg-indigo-50 dark:text-indigo-400 dark:bg-slate-700/60">
+                    <i class="fa-solid fa-chart-pie w-5"></i>
+                    <span>대시보드</span>
+                </button>
+                <button onclick="switchTab('calendar')" id="nav-calendar" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700/40">
+                    <i class="fa-regular fa-calendar-alt w-5"></i>
+                    <span>캘린더 뷰</span>
+                </button>
+                <button onclick="switchTab('tasks')" id="nav-tasks" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700/40">
+                    <i class="fa-solid fa-list-check w-5"></i>
+                    <span>할 일 목록 (칸반)</span>
+                </button>
+                <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700/40">
+                    <i class="fa-solid fa-chart-line w-5"></i>
+                    <span>분석 리포트</span>
+                </button>
+                <button onclick="switchTab('settings')" id="nav-settings" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700/40">
+                    <i class="fa-solid fa-sliders w-5"></i>
+                    <span>분류 및 설정</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Sidebar footer -->
+        <div class="p-4 border-t border-slate-100 dark:border-slate-700 space-y-3">
+            <!-- Theme Toggle -->
+            <button onclick="toggleDarkMode()" class="w-full flex items-center justify-between px-4 py-2.5 rounded-lg text-sm bg-slate-50 hover:bg-slate-100 dark:bg-slate-700/40 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-all">
+                <span class="flex items-center gap-2">
+                    <i id="theme-icon" class="fa-solid fa-moon"></i>
+                    <span id="theme-text">다크 모드</span>
+                </span>
+                <span class="text-xs bg-slate-200 dark:bg-slate-600 px-2 py-0.5 rounded">Switch</span>
+            </button>
+            <div class="text-center text-[10px] text-slate-400 dark:text-slate-500">
+                &copy; 2026 PlanFlow App. All rights reserved.
+            </div>
+        </div>
+    </aside>
+
+    <!-- Sidebar backdrop for mobile -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar()" class="hidden fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-sm md:hidden"></div>
+
+    <!-- Main Workspace Content -->
+    <main class="flex-1 md:pl-64 h-full flex flex-col overflow-hidden">
+        <!-- Top Navigation Bar -->
+        <header class="h-16 border-b border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 backdrop-blur flex items-center justify-between px-6 z-10 shrink-0">
+            <div class="flex items-center gap-4">
+                <button onclick="toggleSidebar()" class="md:hidden text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 p-2 rounded-lg">
+                    <i class="fa-solid fa-bars text-lg"></i>
+                </button>
+                <h2 id="page-title" class="text-lg font-bold text-slate-800 dark:text-slate-100">대시보드 Overview</h2>
+            </div>
+
+            <!-- Search and Action button -->
+            <div class="flex items-center gap-3">
+                <div class="relative hidden sm:block">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input type="text" id="global-search" oninput="handleSearch(this.value)" placeholder="일정, 태스크 검색..." class="pl-9 pr-4 py-1.5 w-60 rounded-full text-xs bg-slate-50 focus:bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100 transition-all">
+                </div>
+                <!-- Active Schedule Trigger -->
+                <button onclick="openAddEventModal()" class="flex items-center gap-1.5 bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white font-medium text-xs px-4 py-2 rounded-full shadow-lg shadow-indigo-100 dark:shadow-none hover:shadow-indigo-200 transition-all transform active:scale-95">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>새 일정 추가</span>
+                </button>
+                <!-- Quick notification -->
+                <button onclick="toggleNotificationPanel()" class="relative p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg">
+                    <i class="fa-solid fa-bell text-lg"></i>
+                    <span id="notif-badge" class="absolute top-1 right-1 h-2 w-2 bg-red-500 rounded-full hidden"></span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Dynamic View Content Container -->
+        <div class="flex-1 overflow-y-auto p-6 space-y-6" id="view-container">
+            
+            <!-- 1. DASHBOARD VIEW -->
+            <section id="view-dashboard" class="space-y-6">
+                <!-- Welcome greeting and metrics -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Total Tasks Metric -->
+                    <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200/60 dark:border-slate-700 flex items-center justify-between shadow-sm">
+                        <div class="space-y-1">
+                            <span class="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase">전체 진행률</span>
+                            <h3 class="text-2xl font-bold" id="metric-completion-rate">0%</h3>
+                            <p class="text-[10px] text-slate-400" id="metric-completion-detail">총 0개 중 0개 완료</p>
+                        </div>
+                        <div class="h-12 w-12 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-500 dark:text-indigo-400 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-circle-notch animate-spin-slow"></i>
+                        </div>
+                    </div>
+
+                    <!-- Tasks Todo Metric -->
+                    <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200/60 dark:border-slate-700 flex items-center justify-between shadow-sm">
+                        <div class="space-y-1">
+                            <span class="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase">대기 일정</span>
+                            <h3 class="text-2xl font-bold text-amber-500" id="metric-todo-count">0</h3>
+                            <p class="text-[10px] text-slate-400">진행할 예정인 작업</p>
+                        </div>
+                        <div class="h-12 w-12 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-500 dark:text-amber-400 flex items-center justify-center text-xl">
+                            <i class="fa-regular fa-clock"></i>
+                        </div>
+                    </div>
+
+                    <!-- Today's Schedule -->
+                    <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200/60 dark:border-slate-700 flex items-center justify-between shadow-sm">
+                        <div class="space-y-1">
+                            <span class="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase">오늘 일정</span>
+                            <h3 class="text-2xl font-bold text-emerald-500" id="metric-today-count">0</h3>
+                            <p class="text-[10px] text-slate-400">오늘 마감 또는 진행 일정</p>
+                        </div>
+                        <div class="h-12 w-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-500 dark:text-emerald-400 flex items-center justify-center text-xl">
+                            <i class="fa-regular fa-calendar-check"></i>
+                        </div>
+                    </div>
+
+                    <!-- High Priority Metric -->
+                    <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200/60 dark:border-slate-700 flex items-center justify-between shadow-sm">
+                        <div class="space-y-1">
+                            <span class="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase">중요도 높음</span>
+                            <h3 class="text-2xl font-bold text-rose-500" id="metric-high-priority">0</h3>
+                            <p class="text-[10px] text-slate-400">즉각 조치가 필요한 일정</p>
+                        </div>
+                        <div class="h-12 w-12 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-500 dark:text-rose-400 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-circle-exclamation"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dashboard Content Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Today & Upcoming schedules -->
+                    <div class="lg:col-span-2 bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200/60 dark:border-slate-700 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="font-bold text-slate-800 dark:text-slate-100">오늘의 스케줄</h3>
+                                <p class="text-xs text-slate-400 dark:text-slate-500">오늘 처리할 가장 중요한 일정들</p>
+                            </div>
+                            <button onclick="switchTab('calendar')" class="text-xs text-indigo-600 dark:text-indigo-400 font-medium hover:underline">캘린더에서 전체 보기 &rarr;</button>
+                        </div>
+                        <!-- Today list elements container -->
+                        <div id="dashboard-today-list" class="space-y-3 max-h-[350px] overflow-y-auto pr-1">
+                            <!-- Populated via Javascript -->
+                        </div>
+                    </div>
+
+                    <!-- Quick Task Input & Priority Tasks Tracker -->
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200/60 dark:border-slate-700 shadow-sm flex flex-col justify-between space-y-4">
+                        <div class="space-y-3 flex-1">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-bold text-slate-800 dark:text-slate-100">빠른 할 일 등록</h3>
+                                <i class="fa-solid fa-circle-check text-slate-300 dark:text-slate-600 text-lg"></i>
+                            </div>
+                            <div class="relative">
+                                <input type="text" id="quick-task-title" placeholder="무엇을 해야 하나요?" class="w-full pl-3 pr-10 py-2 rounded-xl text-sm bg-slate-50 focus:bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100">
+                                <button onclick="addQuickTask()" class="absolute right-2 top-1/2 -translate-y-1/2 text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 p-1">
+                                    <i class="fa-solid fa-paper-plane"></i>
+                                </button>
+                            </div>
+
+                            <hr class="border-slate-100 dark:border-slate-700 my-4">
+
+                            <div class="flex items-center justify-between">
+                                <h4 class="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase">중요 태스크 톱 3</h4>
+                            </div>
+                            <!-- Small dynamic top tasks list -->
+                            <div id="dashboard-top-tasks" class="space-y-2.5">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Simple Tips Card -->
+                <div class="bg-gradient-to-r from-indigo-500/10 to-violet-500/10 dark:from-indigo-950/20 dark:to-violet-950/20 border border-indigo-100 dark:border-indigo-900/30 p-4 rounded-xl flex items-center gap-4">
+                    <span class="h-10 w-10 shrink-0 bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-300 rounded-lg flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-lightbulb"></i>
+                    </span>
+                    <div>
+                        <h4 class="text-sm font-semibold text-indigo-900 dark:text-indigo-200">Tip: 색상을 지정하여 한눈에 식별하세요</h4>
+                        <p class="text-xs text-indigo-700/80 dark:text-indigo-300/80">일정을 등록할 때 알맞은 태그 카테고리와 우선순위를 등록하면 시야가 정돈되어 집중력이 올라갑니다.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. CALENDAR VIEW -->
+            <section id="view-calendar" class="hidden space-y-4">
+                <div class="flex flex-col md:flex-row gap-6">
+                    <!-- Main Calendar grid -->
+                    <div class="flex-1 bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200/60 dark:border-slate-700 shadow-sm space-y-4">
+                        <!-- Navigation Headers -->
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <button onclick="changeMonth(-1)" class="p-2 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg">
+                                    <i class="fa-solid fa-chevron-left"></i>
+                                </button>
+                                <h3 id="calendar-month-year" class="text-lg font-bold min-w-[120px] text-center">2026년 5월</h3>
+                                <button onclick="changeMonth(1)" class="p-2 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg">
+                                    <i class="fa-solid fa-chevron-right"></i>
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="jumpToToday()" class="px-3 py-1.5 text-xs font-semibold bg-slate-50 hover:bg-slate-100 dark:bg-slate-700 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 rounded-lg">오늘로 가기</button>
+                            </div>
+                        </div>
+
+                        <!-- Days of Week grid -->
+                        <div class="grid grid-cols-7 gap-1 text-center font-bold text-xs text-slate-400 uppercase py-2">
+                            <div class="text-red-500">일</div>
+                            <div>월</div>
+                            <div>화</div>
+                            <div>수</div>
+                            <div>목</div>
+                            <div>금</div>
+                            <div class="text-indigo-500">토</div>
+                        </div>
+
+                        <!-- Main Month Grid Days -->
+                        <div id="calendar-days-grid" class="grid grid-cols-7 gap-1.5 min-h-[350px]">
+                            <!-- Hydrated via Javascript -->
+                        </div>
+                    </div>
+
+                    <!-- Selected Day Details Sidebar Inside Calendar View -->
+                    <div class="w-full md:w-80 shrink-0 bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200/60 dark:border-slate-700 shadow-sm flex flex-col justify-between h-[480px]">
+                        <div class="space-y-4 flex-1 flex flex-col overflow-hidden">
+                            <div class="border-b border-slate-100 dark:border-slate-700 pb-3">
+                                <h4 class="text-xs text-slate-400 dark:text-slate-500 font-bold uppercase">선택한 날짜 상세</h4>
+                                <h3 id="selected-day-formatted" class="text-lg font-bold text-slate-800 dark:text-slate-100">5월 29일 금요일</h3>
+                            </div>
+                            
+                            <!-- Tasks of Selected Day container -->
+                            <div id="selected-day-events" class="flex-1 overflow-y-auto space-y-3 pr-1">
+                                <!-- Hydrated dynamically -->
+                            </div>
+                        </div>
+                        
+                        <!-- Quick append on selected day -->
+                        <div class="pt-4 border-t border-slate-100 dark:border-slate-700">
+                            <button onclick="openAddEventModalWithDate()" class="w-full py-2.5 text-center text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-600 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-indigo-400 rounded-xl transition-all">
+                                <i class="fa-solid fa-plus mr-1"></i> 이 날짜에 일정 생성
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. TASKS VIEW (KANBAN BOARD) -->
+            <section id="view-tasks" class="hidden space-y-4">
+                <!-- Kanban Board Filter Panel -->
+                <div class="flex items-center justify-between flex-wrap gap-4">
+                    <p class="text-xs text-slate-500">진행 중인 일정을 카테고리/상태별로 직관적으로 정돈하세요.</p>
+                    <div class="flex items-center gap-2">
+                        <select id="kanban-category-filter" onchange="renderTasks()" class="px-3 py-1.5 rounded-lg text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-1 focus:ring-indigo-500 text-slate-800 dark:text-slate-100">
+                            <option value="all">모든 카테고리</option>
+                            <!-- Hydrated dynamically -->
+                        </select>
+                        <select id="kanban-priority-filter" onchange="renderTasks()" class="px-3 py-1.5 rounded-lg text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-1 focus:ring-indigo-500 text-slate-800 dark:text-slate-100">
+                            <option value="all">모든 우선순위</option>
+                            <option value="high">높음</option>
+                            <option value="medium">보통</option>
+                            <option value="low">낮음</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Kanban Board Container -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Column 1: To Do -->
+                    <div class="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-200/50 dark:border-slate-700/50 flex flex-col h-[600px]">
+                        <div class="flex items-center justify-between mb-4 shrink-0">
+                            <div class="flex items-center gap-2">
+                                <span class="h-2.5 w-2.5 rounded-full bg-slate-400"></span>
+                                <h3 class="font-bold text-slate-700 dark:text-slate-300">시작 전 (To-Do)</h3>
+                            </div>
+                            <span id="kanban-todo-count" class="px-2.5 py-0.5 text-xs font-semibold bg-slate-200/60 dark:bg-slate-700 rounded-full">0</span>
+                        </div>
+                        <div id="kanban-todo-col" ondragover="allowDrop(event)" ondrop="handleDrop(event, 'todo')" class="flex-1 overflow-y-auto space-y-3 min-h-[400px]">
+                            <!-- Inner cards populated via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Column 2: In Progress -->
+                    <div class="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-200/50 dark:border-slate-700/50 flex flex-col h-[600px]">
+                        <div class="flex items-center justify-between mb-4 shrink-0">
+                            <div class="flex items-center gap-2">
+                                <span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
+                                <h3 class="font-bold text-slate-700 dark:text-slate-300">진행 중 (In Progress)</h3>
+                            </div>
+                            <span id="kanban-progress-count" class="px-2.5 py-0.5 text-xs font-semibold bg-amber-100/60 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 rounded-full">0</span>
+                        </div>
+                        <div id="kanban-progress-col" ondragover="allowDrop(event)" ondrop="handleDrop(event, 'progress')" class="flex-1 overflow-y-auto space-y-3 min-h-[400px]">
+                            <!-- Inner cards populated via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Column 3: Completed -->
+                    <div class="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-200/50 dark:border-slate-700/50 flex flex-col h-[600px]">
+                        <div class="flex items-center justify-between mb-4 shrink-0">
+                            <div class="flex items-center gap-2">
+                                <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+                                <h3 class="font-bold text-slate-700 dark:text-slate-300">완료 (Completed)</h3>
+                            </div>
+                            <span id="kanban-done-count" class="px-2.5 py-0.5 text-xs font-semibold bg-emerald-100/60 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 rounded-full">0</span>
+                        </div>
+                        <div id="kanban-done-col" ondragover="allowDrop(event)" ondrop="handleDrop(event, 'completed')" class="flex-1 overflow-y-auto space-y-3 min-h-[400px]">
+                            <!-- Inner cards populated via JS -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. ANALYTICS VIEW -->
+            <section id="view-analytics" class="hidden space-y-6">
+                <!-- Analytics Cards Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Graph 1: Category Distribution -->
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200/60 dark:border-slate-700 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-slate-800 dark:text-slate-100">카테고리별 분산 분포</h3>
+                            <i class="fa-solid fa-chart-pie text-slate-400"></i>
+                        </div>
+                        <div class="relative flex items-center justify-center h-64">
+                            <canvas id="categoryChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Graph 2: Productivity Metric / Completion Rate -->
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200/60 dark:border-slate-700 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-slate-800 dark:text-slate-100">할 일 우선순위 현황</h3>
+                            <i class="fa-solid fa-chart-bar text-slate-400"></i>
+                        </div>
+                        <div class="relative flex items-center justify-center h-64">
+                            <canvas id="priorityChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Productive Tips Panel -->
+                <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200/60 dark:border-slate-700 shadow-sm space-y-4">
+                    <h3 class="font-bold text-slate-800 dark:text-slate-100">개인 생산성 제언</h3>
+                    <div class="space-y-3 text-sm">
+                        <div class="flex items-start gap-3 text-slate-600 dark:text-slate-300">
+                            <span class="mt-1 h-5 w-5 bg-indigo-50 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 rounded flex items-center justify-center shrink-0">1</span>
+                            <p><strong>우선순위 관리:</strong> 높은 중요도를 지닌 작업들이 지연되고 있지 않은지 점검하세요. 하루의 시작 전 고도로 중요한 2~3가지 태스크에 우선 집중하는 것이 비결입니다.</p>
+                        </div>
+                        <div class="flex items-start gap-3 text-slate-600 dark:text-slate-300">
+                            <span class="mt-1 h-5 w-5 bg-indigo-50 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 rounded flex items-center justify-center shrink-0">2</span>
+                            <p><strong>카테고리 균형:</strong> 특정 영역에만 극단적인 피로가 몰려있다면 일과 삶의 균형을 유지하기 위해 개인 관리나 건강 관련 일정을 추가하여 소중한 자신을 돌보십시오.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. SETTINGS VIEW -->
+            <section id="view-settings" class="hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Category Customize Panel -->
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200/60 dark:border-slate-700 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-slate-800 dark:text-slate-100">카테고리 수정 및 추가</h3>
+                            <i class="fa-solid fa-tags text-slate-400"></i>
+                        </div>
+                        <p class="text-xs text-slate-500">일정을 체계적으로 분류하기 위한 고유 카테고리를 맞춤 설정하세요.</p>
+                        
+                        <!-- List of current categories -->
+                        <div id="settings-categories-list" class="space-y-2">
+                            <!-- Populated via Javascript -->
+                        </div>
+
+                        <!-- Add Category Form -->
+                        <div class="pt-4 border-t border-slate-100 dark:border-slate-700 space-y-3">
+                            <h4 class="text-xs font-bold text-slate-500">새 카테고리 추가</h4>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input type="text" id="new-cat-name" placeholder="카테고리 명칭 (예: 쇼핑)" class="flex-1 px-3 py-2 text-xs rounded-xl bg-slate-50 focus:bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-1 focus:ring-indigo-500 text-slate-800 dark:text-slate-100">
+                                <div class="flex items-center gap-2">
+                                    <input type="color" id="new-cat-color" value="#6366f1" class="w-10 h-8 rounded cursor-pointer border-0 bg-transparent">
+                                    <button onclick="createNewCategory()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl transition-all">등록</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- App Control / Storage Customization -->
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200/60 dark:border-slate-700 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-slate-800 dark:text-slate-100">데이터 백업 및 초기화</h3>
+                            <i class="fa-solid fa-database text-slate-400"></i>
+                        </div>
+                        <p class="text-xs text-slate-500">생성된 모든 일정 데이터를 JSON으로 다운로드하거나 초기 상태로 되돌릴 수 있습니다.</p>
+
+                        <div class="space-y-3 pt-3">
+                            <button onclick="exportData()" class="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-700/60 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs transition-all">
+                                <span class="flex items-center gap-2">
+                                    <i class="fa-solid fa-file-export"></i>
+                                    <span>로컬 일정 데이터 백업하기 (.json)</span>
+                                </span>
+                                <i class="fa-solid fa-angle-right"></i>
+                            </button>
+                            <button onclick="triggerImport()" class="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-700/60 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs transition-all">
+                                <span class="flex items-center gap-2">
+                                    <i class="fa-solid fa-file-import"></i>
+                                    <span>백업 데이터 가져오기 (.json)</span>
+                                </span>
+                                <i class="fa-solid fa-angle-right"></i>
+                            </button>
+                            <input type="file" id="import-file-input" onchange="importData(event)" class="hidden" accept=".json">
+
+                            <button onclick="openResetConfirmModal()" class="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/20 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs transition-all">
+                                <span class="flex items-center gap-2">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                    <span>모든 데이터 초기화</span>
+                                </span>
+                                <i class="fa-solid fa-circle-exclamation"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- 1. ADD / EDIT EVENT MODAL -->
+    <div id="event-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <!-- Backdrop -->
+        <div class="absolute inset-0 bg-slate-950/50 backdrop-blur-xs" onclick="closeEventModal()"></div>
+        <!-- Modal body -->
+        <div class="relative bg-white dark:bg-slate-800 w-full max-w-lg rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 transform scale-95 transition-all p-6 flex flex-col space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-3">
+                <h3 id="modal-title" class="text-base font-bold text-slate-800 dark:text-slate-100">새 일정 추가</h3>
+                <button onclick="closeEventModal()" class="p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Event Form Input fields -->
+            <form id="event-form" onsubmit="handleEventFormSubmit(event)" class="space-y-4 text-xs">
+                <input type="hidden" id="event-id">
+                
+                <div class="space-y-1">
+                    <label class="font-bold text-slate-500">일정 제목 <span class="text-rose-500">*</span></label>
+                    <input type="text" id="event-input-title" required placeholder="예: 디자인 기획 회의" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100 text-xs">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1">
+                        <label class="font-bold text-slate-500">시작 날짜 <span class="text-rose-500">*</span></label>
+                        <input type="date" id="event-input-date" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100 text-xs">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="font-bold text-slate-500">시작 시간</label>
+                        <input type="time" id="event-input-time" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100 text-xs">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1">
+                        <label class="font-bold text-slate-500">분류 카테고리 <span class="text-rose-500">*</span></label>
+                        <select id="event-input-category" required class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100 text-xs">
+                            <!-- Populated with categories via JS -->
+                        </select>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="font-bold text-slate-500">우선순위</label>
+                        <select id="event-input-priority" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100 text-xs">
+                            <option value="low">낮음 (🟢)</option>
+                            <option value="medium" selected>보통 (🟡)</option>
+                            <option value="high">높음 (🔴)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="font-bold text-slate-500">진행 상태</label>
+                    <select id="event-input-status" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100 text-xs">
+                        <option value="todo">시작 전 (To-Do)</option>
+                        <option value="progress">진행 중 (In Progress)</option>
+                        <option value="completed">완료 (Completed)</option>
+                    </select>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="font-bold text-slate-500">메모 및 설명</label>
+                    <textarea id="event-input-desc" rows="3" placeholder="일정에 관련된 구체적인 메모를 여기에 남겨두세요." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-800 dark:text-slate-100 text-xs"></textarea>
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-700">
+                    <button type="button" onclick="closeEventModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-750 dark:hover:bg-slate-700 dark:text-slate-300 font-semibold rounded-xl">취소</button>
+                    <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl">저장</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. DETAIL VIEW MODAL -->
+    <div id="detail-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <!-- Backdrop -->
+        <div class="absolute inset-0 bg-slate-950/50 backdrop-blur-xs" onclick="closeDetailModal()"></div>
+        <!-- Modal body -->
+        <div class="relative bg-white dark:bg-slate-800 w-full max-w-sm rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 transform scale-95 transition-all p-6 flex flex-col space-y-4">
+            <div class="flex items-center justify-between">
+                <span id="detail-tag" class="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-indigo-100 text-indigo-700">카테고리</span>
+                <button onclick="closeDetailModal()" class="p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-2">
+                <h3 id="detail-title" class="text-lg font-bold text-slate-800 dark:text-slate-100 leading-tight">상세 일정 제목</h3>
+                <div class="flex items-center gap-1.5 text-xs text-slate-400">
+                    <i class="fa-regular fa-calendar-alt"></i>
+                    <span id="detail-date-time">날짜 및 시간 정보</span>
+                </div>
+            </div>
+
+            <div class="p-3 bg-slate-50 dark:bg-slate-700/40 rounded-xl space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="text-slate-400">우선순위</span>
+                    <span id="detail-priority" class="font-bold">보통</span>
+                </div>
+                <div class="flex items-center justify-between text-xs">
+                    <span class="text-slate-400">진행 상태</span>
+                    <span id="detail-status" class="font-bold">시작 전</span>
+                </div>
+            </div>
+
+            <div class="text-xs space-y-1 flex-1">
+                <h4 class="font-bold text-slate-400">상세 설명</h4>
+                <p id="detail-desc" class="text-slate-600 dark:text-slate-300 whitespace-pre-line leading-relaxed">세부 사항이 기록되어 있지 않은 일정입니다.</p>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100 dark:border-slate-700 flex items-center gap-2">
+                <button onclick="handleEditFromDetail()" class="flex-1 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-indigo-400 text-xs font-semibold rounded-xl transition-all">
+                    수정하기
+                </button>
+                <button onclick="handleDeleteFromDetail()" class="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/20 dark:text-rose-400 text-xs font-semibold rounded-xl transition-all">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. RESET CONFIRMATION MODAL -->
+    <div id="reset-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <!-- Backdrop -->
+        <div class="absolute inset-0 bg-slate-950/50 backdrop-blur-xs" onclick="closeResetModal()"></div>
+        <!-- Modal body -->
+        <div class="relative bg-white dark:bg-slate-800 w-full max-w-sm rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 transform scale-95 transition-all p-6 flex flex-col space-y-4">
+            <div class="text-center space-y-3">
+                <div class="h-12 w-12 rounded-full bg-rose-100 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xl mx-auto">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3 class="font-bold text-slate-800 dark:text-slate-100">데이터를 정말로 초기화하시겠습니까?</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">이 작업은 되돌릴 수 없으며, 로컬에 저장된 모든 맞춤형 일정, 카테고리, 태스크 기록이 완벽하게 초기 데이터로 리셋됩니다.</p>
+            </div>
+            <div class="flex items-center gap-2 pt-2">
+                <button onclick="closeResetModal()" class="flex-1 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-750 dark:hover:bg-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl">취소</button>
+                <button onclick="confirmResetData()" class="flex-1 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl">확인, 초기화 진행</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. SIDE NOTIFICATION PANEL -->
+    <div id="notification-panel" class="hidden fixed top-20 right-6 w-80 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-4 z-40 transition-all">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-2 mb-3">
+            <h4 class="font-bold text-xs text-slate-800 dark:text-slate-100">알림 피드 (오늘의 주요 사항)</h4>
+            <button onclick="toggleNotificationPanel()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="notification-list" class="space-y-2 text-xs text-slate-500 max-h-60 overflow-y-auto">
+            <!-- Populated via Javascript -->
+        </div>
+    </div>
+
+    <!-- Custom Toast Alert system container -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2"></div>
+
+
+    <script>
+        // Global App State
+        let state = {
+            events: [],
+            categories: [
+                { id: 'cat-work', name: '업무', color: '#6366f1' },
+                { id: 'cat-personal', name: '개인', color: '#10b981' },
+                { id: 'cat-study', name: '학습', color: '#a855f7' },
+                { id: 'cat-health', name: '건강', color: '#ef4444' },
+                { id: 'cat-family', name: '모임', color: '#f59e0b' }
+            ],
+            currentDate: new Date(), // Used for Monthly Calendar Navigation
+            selectedDate: new Date(), // Selected Day detail view
+            activeTab: 'dashboard',
+            theme: 'light',
+            charts: {
+                category: null,
+                priority: null
+            }
+        };
+
+        // Initial Seed Mock Data
+        const defaultMockEvents = [
+            {
+                id: 'evt-1',
+                title: '📋 다음 주간 계획 및 전략 기획 회의',
+                description: '부서별 주간 마일스톤 및 성과 체크\n마케팅 캠페인 타임라인 조율 필요.',
+                date: getOffsetDateString(0),
+                startTime: '10:00',
+                category: 'cat-work',
+                priority: 'high',
+                status: 'todo'
+            },
+            {
+                id: 'evt-2',
+                title: '🏋️ 퍼스널 트레이닝 하체 운동 세션',
+                description: '피트니스 센터 개인 PT 예약\n수분 섭취 및 스트레칭 꼼꼼히.',
+                date: getOffsetDateString(0),
+                startTime: '19:30',
+                category: 'cat-health',
+                priority: 'medium',
+                status: 'progress'
+            },
+            {
+                id: 'evt-3',
+                title: '📚 리액트 기술 아티클 및 서적 독서',
+                description: 'React 최신 릴리즈 트렌드 파악\n서스펜스 및 렌더링 최적화 챕터 읽기.',
+                date: getOffsetDateString(1),
+                startTime: '14:00',
+                category: 'cat-study',
+                priority: 'low',
+                status: 'todo'
+            },
+            {
+                id: 'evt-4',
+                title: '👨‍👩‍👦 가족 저녁 식사 및 생일 축하',
+                description: '가정의 달 기념 저녁 식사 코스 레스토랑 방문.\n생일 케이크 및 선물 챙기기 필수.',
+                date: getOffsetDateString(2),
+                startTime: '18:00',
+                category: 'cat-family',
+                priority: 'high',
+                status: 'todo'
+            },
+            {
+                id: 'evt-5',
+                title: '🎨 포트폴리오 메인 시안 디자인 검토',
+                description: '피그마 컴포넌트 라이브러리 최종 승인 및 개발 인계 작업.',
+                date: getOffsetDateString(-1),
+                startTime: '11:00',
+                category: 'cat-work',
+                priority: 'medium',
+                status: 'completed'
+            }
+        ];
+
+        // Date helper
+        function getOffsetDateString(offsetDays) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            return d.toISOString().split('T')[0];
+        }
+
+        // Initialize App on Window Load
+        window.onload = function() {
+            // Check Local Storage
+            const savedData = localStorage.getItem('planflow_state_v1');
+            if (savedData) {
+                try {
+                    const parsed = JSON.parse(savedData);
+                    state.events = parsed.events || [];
+                    state.categories = parsed.categories || state.categories;
+                    state.theme = parsed.theme || 'light';
+                } catch (e) {
+                    console.error("Localstorage load error, resetting to default", e);
+                    state.events = defaultMockEvents;
+                }
+            } else {
+                state.events = defaultMockEvents;
+                saveToLocalStorage();
+            }
+
+            // Sync current theme state
+            if (state.theme === 'dark' || (state.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+
+            // Init displays
+            updateHeaderDate();
+            switchTab(state.activeTab);
+            populateCategoryDropdowns();
+            showToast('방문을 환영합니다! 스마트 일정 관리를 시작하세요.', 'success');
+        };
+
+        function saveToLocalStorage() {
+            localStorage.setItem('planflow_state_v1', JSON.stringify({
+                events: state.events,
+                categories: state.categories,
+                theme: state.theme
+            }));
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let bgClass = 'bg-slate-900 text-white';
+            let icon = '<i class="fa-solid fa-circle-info text-blue-400"></i>';
+            if (type === 'success') {
+                bgClass = 'bg-emerald-600 text-white';
+                icon = '<i class="fa-solid fa-circle-check"></i>';
+            } else if (type === 'error') {
+                bgClass = 'bg-rose-600 text-white';
+                icon = '<i class="fa-solid fa-circle-exclamation"></i>';
+            }
+
+            toast.className = `${bgClass} flex items-center gap-2.5 px-4 py-3 rounded-xl text-xs shadow-lg transform translate-y-4 opacity-0 transition-all duration-300 max-w-sm`;
+            toast.innerHTML = `${icon} <span class="font-medium">${message}</span>`;
+            
+            container.appendChild(toast);
+            
+            // Trigger animation
+            setTimeout(() => {
+                toast.classList.remove('translate-y-4', 'opacity-0');
+            }, 50);
+
+            // Remove automatically
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function updateHeaderDate() {
+            const dateStrObj = new Date();
+            const days = ['일', '월', '화', '수', '목', '금', '토'];
+            const formatted = `${dateStrObj.getMonth() + 1}월 ${dateStrObj.getDate()}일 (${days[dateStrObj.getDay()]}요일)`;
+            document.getElementById('today-formatted-date').innerText = `오늘: ${formatted}`;
+        }
+
+        function switchTab(tabId) {
+            state.activeTab = tabId;
+
+            // Update page header title
+            const headers = {
+                dashboard: "대시보드 Overview",
+                calendar: "캘린더 뷰",
+                tasks: "할 일 목록 (칸반)",
+                analytics: "생산성 분석 리포트",
+                settings: "분류 및 설정"
+            };
+            document.getElementById('page-title').innerText = headers[tabId];
+
+            // Hide all panels
+            document.getElementById('view-dashboard').classList.add('hidden');
+            document.getElementById('view-calendar').classList.add('hidden');
+            document.getElementById('view-tasks').classList.add('hidden');
+            document.getElementById('view-analytics').classList.add('hidden');
+            document.getElementById('view-settings').classList.add('hidden');
+
+            // Show active panel
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+
+            // Update active menu style
+            document.querySelectorAll('.nav-item').forEach(el => {
+                el.className = "nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-700/40";
+            });
+            
+            const activeNav = document.getElementById(`nav-${tabId}`);
+            if (activeNav) {
+                activeNav.className = "nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all text-indigo-600 bg-indigo-50 dark:text-indigo-400 dark:bg-slate-700/60";
+            }
+
+            // Trigger internal render routines depending on active view
+            if (tabId === 'dashboard') {
+                renderDashboard();
+            } else if (tabId === 'calendar') {
+                renderCalendar();
+                renderSelectedDayDetails();
+            } else if (tabId === 'tasks') {
+                renderTasks();
+            } else if (tabId === 'analytics') {
+                renderAnalytics();
+            } else if (tabId === 'settings') {
+                renderSettingsCategories();
+            }
+
+            // Close mobile sidebar upon nav if open
+            const sidebar = document.getElementById('sidebar');
+            if (!sidebar.classList.contains('-translate-x-full')) {
+                toggleSidebar();
+            }
+        }
+
+        function toggleDarkMode() {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                state.theme = 'light';
+                document.getElementById('theme-icon').className = 'fa-solid fa-moon';
+                document.getElementById('theme-text').innerText = '다크 모드';
+            } else {
+                document.documentElement.classList.add('dark');
+                state.theme = 'dark';
+                document.getElementById('theme-icon').className = 'fa-solid fa-sun';
+                document.getElementById('theme-text').innerText = '라이트 모드';
+            }
+            saveToLocalStorage();
+            
+            // Re-render chart elements if chart exists to match text/theme
+            if (state.activeTab === 'analytics') {
+                renderAnalytics();
+            }
+        }
+
+        // Mobile responsive sidebar toggling
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            if (sidebar.classList.contains('-translate-x-full')) {
+                sidebar.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        function renderDashboard() {
+            // Calculates metrics
+            const total = state.events.length;
+            const completedEvents = state.events.filter(e => e.status === 'completed');
+            const completionRate = total > 0 ? Math.round((completedEvents.length / total) * 100) : 0;
+            const todoEvents = state.events.filter(e => e.status === 'todo');
+            const highPriority = state.events.filter(e => e.priority === 'high' && e.status !== 'completed');
+
+            const todayStr = new Date().toISOString().split('T')[0];
+            const todayEvents = state.events.filter(e => e.date === todayStr);
+
+            // Set UI Metrics
+            document.getElementById('metric-completion-rate').innerText = `${completionRate}%`;
+            document.getElementById('metric-completion-detail').innerText = `총 ${total}개 중 ${completedEvents.length}개 완료`;
+            document.getElementById('metric-todo-count').innerText = todoEvents.length;
+            document.getElementById('metric-today-count').innerText = todayEvents.length;
+            document.getElementById('metric-high-priority').innerText = highPriority.length;
+
+            // Render Today List
+            const todayContainer = document.getElementById('dashboard-today-list');
+            todayContainer.innerHTML = '';
+
+            if (todayEvents.length === 0) {
+                todayContainer.innerHTML = `
+                    <div class="py-12 text-center text-xs text-slate-400 dark:text-slate-500">
+                        <i class="fa-solid fa-calendar-day text-2xl mb-2 text-slate-300 block"></i>
+                        오늘 등록된 일정이 존재하지 않습니다.
+                    </div>
+                `;
+            } else {
+                // Sort by time
+                todayEvents.sort((a, b) => (a.startTime || '23:59').localeCompare(b.startTime || '23:59'));
+                
+                todayEvents.forEach(evt => {
+                    const cat = state.categories.find(c => c.id === evt.category) || { name: '기타', color: '#94a3b8' };
+                    const priorityDot = evt.priority === 'high' ? 'bg-rose-500' : (evt.priority === 'medium' ? 'bg-amber-500' : 'bg-emerald-500');
+                    const isCompleted = evt.status === 'completed';
+                    
+                    const el = document.createElement('div');
+                    el.className = `flex items-center justify-between p-3.5 rounded-xl border border-slate-100 dark:border-slate-700/60 hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-all ${isCompleted ? 'opacity-65' : ''}`;
+                    el.innerHTML = `
+                        <div class="flex items-center gap-3 flex-1 min-w-0" onclick="openDetailModal('${evt.id}')">
+                            <span class="w-1.5 h-8 rounded-full" style="background-color: ${cat.color}"></span>
+                            <div class="min-w-0">
+                                <h4 class="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate ${isCompleted ? 'line-through text-slate-400 dark:text-slate-500' : ''}">${evt.title}</h4>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <span class="text-[10px] text-slate-400 dark:text-slate-500 flex items-center gap-1">
+                                        <i class="fa-regular fa-clock"></i> ${evt.startTime || '시간 미지정'}
+                                    </span>
+                                    <span class="text-[10px] text-slate-400 dark:text-slate-500 flex items-center gap-1">
+                                        <span class="h-1.5 w-1.5 rounded-full ${priorityDot}"></span>
+                                        ${evt.priority === 'high' ? '높음' : (evt.priority === 'medium' ? '보통' : '낮음')}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="toggleEventCompletion('${evt.id}')" class="p-1.5 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg">
+                                <i class="${isCompleted ? 'fa-solid fa-circle-check text-emerald-500' : 'fa-regular fa-circle'} text-sm"></i>
+                            </button>
+                        </div>
+                    `;
+                    todayContainer.appendChild(el);
+                });
+            }
+
+            // Top Tasks Tracker (High priority lists)
+            const topTasksContainer = document.getElementById('dashboard-top-tasks');
+            topTasksContainer.innerHTML = '';
+            
+            const incompleteHighPriority = state.events.filter(e => e.priority === 'high' && e.status !== 'completed')
+                .slice(0, 3);
+
+            if (incompleteHighPriority.length === 0) {
+                topTasksContainer.innerHTML = `
+                    <div class="text-center py-6 text-[11px] text-slate-400 dark:text-slate-500">
+                        <i class="fa-regular fa-face-smile text-lg mb-1 block"></i>
+                        중요하고 급한 작업이 모두 비어 있습니다.
+                    </div>
+                `;
+            } else {
+                incompleteHighPriority.forEach(evt => {
+                    const card = document.createElement('div');
+                    card.className = "p-2.5 rounded-lg bg-slate-50 hover:bg-indigo-50/50 dark:bg-slate-700/30 dark:hover:bg-indigo-950/20 border border-slate-100 dark:border-slate-700 flex items-center justify-between cursor-pointer";
+                    card.onclick = () => openDetailModal(evt.id);
+                    card.innerHTML = `
+                        <div class="min-w-0 pr-2">
+                            <h5 class="text-xs font-semibold truncate text-slate-700 dark:text-slate-300">${evt.title}</h5>
+                            <span class="text-[10px] text-rose-500">기한: ${evt.date}</span>
+                        </div>
+                        <i class="fa-solid fa-circle-exclamation text-rose-500"></i>
+                    `;
+                    topTasksContainer.appendChild(card);
+                });
+            }
+        }
+
+        // Quick task insert from dashboard
+        function addQuickTask() {
+            const input = document.getElementById('quick-task-title');
+            const title = input.value.trim();
+            if (!title) {
+                showToast('할 일 제목을 입력해주세요.', 'error');
+                return;
+            }
+
+            const newEvent = {
+                id: 'evt-' + Date.now(),
+                title: title,
+                description: '대시보드 빠른 입력을 통해 생성된 태스크입니다.',
+                date: new Date().toISOString().split('T')[0],
+                startTime: '09:00',
+                category: 'cat-personal', // Default to personal
+                priority: 'medium',
+                status: 'todo'
+            };
+
+            state.events.push(newEvent);
+            saveToLocalStorage();
+            input.value = '';
+            renderDashboard();
+            showToast('빠른 할 일이 성공적으로 등록되었습니다!', 'success');
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-days-grid');
+            grid.innerHTML = '';
+
+            const year = state.currentDate.getFullYear();
+            const month = state.currentDate.getMonth();
+
+            // Set Header Month text
+            document.getElementById('calendar-month-year').innerText = `${year}년 ${month + 1}월`;
+
+            // First day of current month index
+            const firstDay = new Date(year, month, 1);
+            const startingDayIndex = firstDay.getDay(); // 0 is Sunday, 6 is Saturday
+
+            // Last day of current month
+            const lastDay = new Date(year, month + 1, 0);
+            const totalDaysInMonth = lastDay.getDate();
+
+            // Last day of previous month
+            const prevMonthLastDay = new Date(year, month, 0).getDate();
+
+            // Render prefix empty days (from previous month)
+            for (let i = startingDayIndex - 1; i >= 0; i--) {
+                const dayVal = prevMonthLastDay - i;
+                const cell = document.createElement('div');
+                cell.className = "bg-slate-50/50 dark:bg-slate-800/20 text-slate-300 dark:text-slate-600 rounded-lg p-1.5 text-xs text-left min-h-[64px] flex flex-col justify-between opacity-50";
+                cell.innerText = dayVal;
+                grid.appendChild(cell);
+            }
+
+            // Render current month days
+            for (let d = 1; d <= totalDaysInMonth; d++) {
+                const dayStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const dailyEvents = state.events.filter(e => e.date === dayStr);
+
+                // Check is Today
+                const todayCheck = new Date();
+                const isToday = todayCheck.getFullYear() === year && todayCheck.getMonth() === month && todayCheck.getDate() === d;
+                const isSelected = state.selectedDate.getFullYear() === year && state.selectedDate.getMonth() === month && state.selectedDate.getDate() === d;
+
+                const cell = document.createElement('div');
+                cell.className = `p-1.5 bg-white dark:bg-slate-800/80 rounded-xl border border-slate-100 dark:border-slate-700 flex flex-col justify-between min-h-[64px] transition-all duration-150 cursor-pointer hover:border-indigo-500 hover:ring-2 hover:ring-indigo-500/10 ${isToday ? 'bg-indigo-50/40 dark:bg-indigo-950/20 border-indigo-400 dark:border-indigo-800' : ''} ${isSelected ? 'ring-2 ring-indigo-500 border-indigo-500 bg-indigo-50/20 dark:bg-slate-700' : ''}`;
+                cell.onclick = () => selectCalendarDay(new Date(year, month, d));
+
+                // Day numbering template
+                let dayColorClass = "text-slate-700 dark:text-slate-300";
+                const tempDate = new Date(year, month, d);
+                if (tempDate.getDay() === 0) dayColorClass = "text-rose-500 font-semibold";
+                if (tempDate.getDay() === 6) dayColorClass = "text-indigo-500 font-semibold";
+
+                cell.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs ${dayColorClass} ${isToday ? 'h-5 w-5 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center' : ''}">${d}</span>
+                        ${dailyEvents.length > 0 ? `<span class="h-1.5 w-1.5 rounded-full bg-indigo-500"></span>` : ''}
+                    </div>
+                    <!-- Micro event pills layout inside cell -->
+                    <div class="mt-1 space-y-0.5 max-h-[36px] overflow-hidden hidden sm:block">
+                        ${dailyEvents.slice(0, 2).map(evt => {
+                            const cat = state.categories.find(c => c.id === evt.category) || { color: '#94a3b8' };
+                            return `
+                                <div class="text-[8px] px-1 py-0.5 rounded text-white truncate font-medium" style="background-color: ${cat.color}; opacity: ${evt.status === 'completed' ? 0.6 : 1}">
+                                    ${evt.title}
+                                </div>
+                            `;
+                        }).join('')}
+                        ${dailyEvents.length > 2 ? `<div class="text-[7px] text-center text-slate-400 font-bold">+${dailyEvents.length - 2} 더보기</div>` : ''}
+                    </div>
+                `;
+                grid.appendChild(cell);
+            }
+
+            // Fill post days to complete the calendar square
+            const totalCellsRendered = startingDayIndex + totalDaysInMonth;
+            const remainingCells = 42 - totalCellsRendered;
+            for (let j = 1; j <= remainingCells; j++) {
+                const cell = document.createElement('div');
+                cell.className = "bg-slate-50/50 dark:bg-slate-800/20 text-slate-300 dark:text-slate-600 rounded-lg p-1.5 text-xs text-left min-h-[64px] flex flex-col justify-between opacity-50";
+                cell.innerText = j;
+                grid.appendChild(cell);
+            }
+        }
+
+        function changeMonth(direction) {
+            state.currentDate.setMonth(state.currentDate.getMonth() + direction);
+            renderCalendar();
+        }
+
+        function jumpToToday() {
+            state.currentDate = new Date();
+            state.selectedDate = new Date();
+            renderCalendar();
+            renderSelectedDayDetails();
+        }
+
+        function selectCalendarDay(dateObj) {
+            state.selectedDate = dateObj;
+            renderCalendar();
+            renderSelectedDayDetails();
+        }
+
+        function renderSelectedDayDetails() {
+            const formattedContainer = document.getElementById('selected-day-formatted');
+            const listContainer = document.getElementById('selected-day-events');
+
+            const options = { month: 'long', day: 'numeric', weekday: 'long' };
+            formattedContainer.innerText = state.selectedDate.toLocaleDateString('ko-KR', options);
+
+            const selectedDateString = state.selectedDate.toISOString().split('T')[0];
+            const filteredEvents = state.events.filter(e => e.date === selectedDateString);
+
+            listContainer.innerHTML = '';
+
+            if (filteredEvents.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="py-16 text-center text-xs text-slate-400 dark:text-slate-500">
+                        <i class="fa-solid fa-folder-open text-2xl mb-1 text-slate-300 dark:text-slate-600 block"></i>
+                        지정된 일정이 없습니다.
+                    </div>
+                `;
+            } else {
+                filteredEvents.sort((a,b) => (a.startTime || '23:59').localeCompare(b.startTime || '23:59'));
+                
+                filteredEvents.forEach(evt => {
+                    const cat = state.categories.find(c => c.id === evt.category) || { name: '기타', color: '#94a3b8' };
+                    const isCompleted = evt.status === 'completed';
+
+                    const item = document.createElement('div');
+                    item.className = `p-3.5 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-700/40 dark:hover:bg-slate-700 border border-slate-100 dark:border-slate-700 flex items-center justify-between cursor-pointer transition-all ${isCompleted ? 'opacity-60' : ''}`;
+                    item.innerHTML = `
+                        <div class="min-w-0 flex-1" onclick="openDetailModal('${evt.id}')">
+                            <span class="inline-block text-[8px] font-bold px-1.5 py-0.5 rounded text-white mb-1" style="background-color: ${cat.color}">
+                                ${cat.name}
+                            </span>
+                            <h4 class="text-xs font-semibold truncate ${isCompleted ? 'line-through text-slate-400' : 'text-slate-800 dark:text-slate-100'}">${evt.title}</h4>
+                            <div class="flex items-center gap-2 mt-1 text-[10px] text-slate-400">
+                                <span class="flex items-center gap-0.5"><i class="fa-regular fa-clock"></i> ${evt.startTime || '시간 미지정'}</span>
+                            </div>
+                        </div>
+                        <button onclick="toggleEventCompletion('${evt.id}'); event.stopPropagation();" class="text-slate-400 hover:text-indigo-600">
+                            <i class="${isCompleted ? 'fa-solid fa-circle-check text-emerald-500' : 'fa-regular fa-circle'}"></i>
+                        </button>
+                    `;
+                    listContainer.appendChild(item);
+                });
+            }
+        }
+
+        function renderTasks() {
+            const categoryFilter = document.getElementById('kanban-category-filter').value;
+            const priorityFilter = document.getElementById('kanban-priority-filter').value;
+
+            // Elements references
+            const todoCol = document.getElementById('kanban-todo-col');
+            const progressCol = document.getElementById('kanban-progress-col');
+            const doneCol = document.getElementById('kanban-done-col');
+
+            todoCol.innerHTML = '';
+            progressCol.innerHTML = '';
+            doneCol.innerHTML = '';
+
+            let filtered = [...state.events];
+
+            // Filter criteria
+            if (categoryFilter !== 'all') {
+                filtered = filtered.filter(e => e.category === categoryFilter);
+            }
+            if (priorityFilter !== 'all') {
+                filtered = filtered.filter(e => e.priority === priorityFilter);
+            }
+
+            // Columns count
+            let counts = { todo: 0, progress: 0, completed: 0 };
+
+            filtered.forEach(evt => {
+                const cat = state.categories.find(c => c.id === evt.category) || { name: '기타', color: '#94a3b8' };
+                const priorityBadge = evt.priority === 'high' ? '<span class="bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 px-1.5 py-0.5 rounded text-[9px] font-bold">높음</span>' : (evt.priority === 'medium' ? '<span class="bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 px-1.5 py-0.5 rounded text-[9px] font-bold">보통</span>' : '<span class="bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 px-1.5 py-0.5 rounded text-[9px] font-bold">낮음</span>');
+
+                const card = document.createElement('div');
+                card.className = "p-3.5 bg-white dark:bg-slate-800 rounded-xl border border-slate-200/60 dark:border-slate-700 hover:shadow-md cursor-grab transition-all";
+                card.draggable = true;
+                card.setAttribute('ondragstart', `drag(event, '${evt.id}')`);
+                card.onclick = () => openDetailModal(evt.id);
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded text-white" style="background-color: ${cat.color}">
+                            ${cat.name}
+                        </span>
+                        ${priorityBadge}
+                    </div>
+                    <h4 class="text-xs font-bold text-slate-800 dark:text-slate-100 line-clamp-2 leading-snug">${evt.title}</h4>
+                    <p class="text-[10px] text-slate-400 mt-1 line-clamp-1">${evt.description || '세부 설명이 기재되지 않음'}</p>
+                    
+                    <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between text-[10px] text-slate-400">
+                        <span class="flex items-center gap-1"><i class="fa-regular fa-calendar-alt"></i> ${evt.date}</span>
+                        <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
+                            <button onclick="moveTaskDirectly('${evt.id}', 'prev')" class="p-1 hover:bg-slate-100 dark:hover:bg-slate-700 rounded"><i class="fa-solid fa-arrow-left"></i></button>
+                            <button onclick="moveTaskDirectly('${evt.id}', 'next')" class="p-1 hover:bg-slate-100 dark:hover:bg-slate-700 rounded"><i class="fa-solid fa-arrow-right"></i></button>
+                        </div>
+                    </div>
+                `;
+
+                if (evt.status === 'todo') {
+                    todoCol.appendChild(card);
+                    counts.todo++;
+                } else if (evt.status === 'progress') {
+                    progressCol.appendChild(card);
+                    counts.progress++;
+                } else {
+                    doneCol.appendChild(card);
+                    counts.completed++;
+                }
+            });
+
+            // Empty state display
+            if (counts.todo === 0) todoCol.innerHTML = `<div class="py-12 text-center text-[10px] text-slate-400">태스크가 없습니다.</div>`;
+            if (counts.progress === 0) progressCol.innerHTML = `<div class="py-12 text-center text-[10px] text-slate-400">진행 중인 일정이 없습니다.</div>`;
+            if (counts.completed === 0) doneCol.innerHTML = `<div class="py-12 text-center text-[10px] text-slate-400">완료 목록이 비어 있습니다.</div>`;
+
+            // Update Header Counts
+            document.getElementById('kanban-todo-count').innerText = counts.todo;
+            document.getElementById('kanban-progress-count').innerText = counts.progress;
+            document.getElementById('kanban-done-count').innerText = counts.completed;
+        }
+
+        // Drag and Drop Event Helpers
+        function drag(event, id) {
+            event.dataTransfer.setData("text/plain", id);
+        }
+
+        function allowDrop(event) {
+            event.preventDefault();
+        }
+
+        function handleDrop(event, targetCol) {
+            event.preventDefault();
+            const id = event.dataTransfer.getData("text/plain");
+            const targetTask = state.events.find(e => e.id === id);
+            if (targetTask) {
+                targetTask.status = targetCol;
+                saveToLocalStorage();
+                renderTasks();
+                showToast(`일정이 '${getStatusLabel(targetCol)}' 컬럼으로 옮겨졌습니다.`, 'success');
+            }
+        }
+
+        function getStatusLabel(status) {
+            if (status === 'todo') return '시작 전';
+            if (status === 'progress') return '진행 중';
+            return '완료';
+        }
+
+        // Helper to quickly cycle task status via UI arrows
+        function moveTaskDirectly(id, direction) {
+            const task = state.events.find(e => e.id === id);
+            if (!task) return;
+
+            const stages = ['todo', 'progress', 'completed'];
+            let currIdx = stages.indexOf(task.status);
+            
+            if (direction === 'next' && currIdx < 2) {
+                task.status = stages[currIdx + 1];
+            } else if (direction === 'prev' && currIdx > 0) {
+                task.status = stages[currIdx - 1];
+            }
+
+            saveToLocalStorage();
+            renderTasks();
+        }
+
+        function renderAnalytics() {
+            // Calculate Analytics data
+            const catDistribution = {};
+            state.categories.forEach(c => {
+                catDistribution[c.name] = { count: 0, color: c.color };
+            });
+
+            const priorityCounts = { high: 0, medium: 0, low: 0 };
+
+            state.events.forEach(evt => {
+                const catObj = state.categories.find(c => c.id === evt.category);
+                if (catObj) {
+                    catDistribution[catObj.name].count++;
+                }
+                if (priorityCounts.hasOwnProperty(evt.priority)) {
+                    priorityCounts[evt.priority]++;
+                }
+            });
+
+            // Destroy existing charts to prevent duplication bugs
+            if (state.charts.category) state.charts.category.destroy();
+            if (state.charts.priority) state.charts.priority.destroy();
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const gridAndTextColor = isDark ? '#94a3b8' : '#475569';
+
+            // Chart 1: Category Doughnut Chart
+            const catCtx = document.getElementById('categoryChart').getContext('2d');
+            state.charts.category = new Chart(catCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(catDistribution),
+                    datasets: [{
+                        data: Object.values(catDistribution).map(v => v.count),
+                        backgroundColor: Object.values(catDistribution).map(v => v.color),
+                        borderWidth: isDark ? 2 : 1,
+                        borderColor: isDark ? '#1e293b' : '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: gridAndTextColor,
+                                font: { size: 10, family: 'Inter' }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Chart 2: Priority Bar Chart
+            const pCtx = document.getElementById('priorityChart').getContext('2d');
+            state.charts.priority = new Chart(pCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['높음 (High)', '보통 (Medium)', '낮음 (Low)'],
+                    datasets: [{
+                        label: '우선순위별 일정 개수',
+                        data: [priorityCounts.high, priorityCounts.medium, priorityCounts.low],
+                        backgroundColor: ['#ef4444', '#f59e0b', '#10b981'],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: gridAndTextColor, stepSize: 1 },
+                            grid: { color: isDark ? '#334155' : '#e2e8f0' }
+                        },
+                        x: {
+                            ticks: { color: gridAndTextColor },
+                            grid: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        function renderSettingsCategories() {
+            const list = document.getElementById('settings-categories-list');
+            list.innerHTML = '';
+
+            state.categories.forEach(cat => {
+                const count = state.events.filter(e => e.category === cat.id).length;
+                const div = document.createElement('div');
+                div.className = "flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-700/40 border border-slate-100 dark:border-slate-700";
+                div.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="w-3.5 h-3.5 rounded-full" style="background-color: ${cat.color}"></span>
+                        <span class="text-xs font-bold">${cat.name}</span>
+                        <span class="text-[9px] bg-slate-200 dark:bg-slate-600 px-1.5 py-0.5 rounded text-slate-500 dark:text-slate-300">연동: ${count}개</span>
+                    </div>
+                    ${['cat-work', 'cat-personal', 'cat-study'].includes(cat.id) ? '' : `
+                        <button onclick="deleteCategory('${cat.id}')" class="text-xs text-rose-500 hover:bg-rose-50 p-1.5 rounded-lg"><i class="fa-solid fa-trash-can"></i></button>
+                    `}
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function createNewCategory() {
+            const nameInput = document.getElementById('new-cat-name');
+            const colorInput = document.getElementById('new-cat-color');
+            const name = nameInput.value.trim();
+            const color = colorInput.value;
+
+            if (!name) {
+                showToast('카테고리 이름을 입력하세요.', 'error');
+                return;
+            }
+
+            const id = 'cat-' + Date.now();
+            state.categories.push({ id, name, color });
+            saveToLocalStorage();
+            populateCategoryDropdowns();
+            renderSettingsCategories();
+
+            nameInput.value = '';
+            showToast('새 카테고리가 생성되었습니다!', 'success');
+        }
+
+        function deleteCategory(catId) {
+            // Change associated items back to Personal/Work
+            state.events.forEach(evt => {
+                if (evt.category === catId) {
+                    evt.category = 'cat-personal';
+                }
+            });
+            state.categories = state.categories.filter(c => c.id !== catId);
+            saveToLocalStorage();
+            populateCategoryDropdowns();
+            renderSettingsCategories();
+            showToast('카테고리가 삭제되었으며 관련 일정은 개인 범주로 리매핑되었습니다.', 'info');
+        }
+
+        function populateCategoryDropdowns() {
+            // Populate Form dropdowns and filters
+            const formSelect = document.getElementById('event-input-category');
+            const kanbanFilter = document.getElementById('kanban-category-filter');
+
+            formSelect.innerHTML = '';
+            kanbanFilter.innerHTML = '<option value="all">모든 카테고리</option>';
+
+            state.categories.forEach(cat => {
+                const opt1 = document.createElement('option');
+                opt1.value = cat.id;
+                opt1.innerText = `${cat.name}`;
+                formSelect.appendChild(opt1);
+
+                const opt2 = document.createElement('option');
+                opt2.value = cat.id;
+                opt2.innerText = cat.name;
+                kanbanFilter.appendChild(opt2);
+            });
+        }
+
+        function openAddEventModal() {
+            document.getElementById('event-form').reset();
+            document.getElementById('event-id').value = '';
+            document.getElementById('modal-title').innerText = '새 일정 추가';
+            document.getElementById('event-input-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('event-input-status').value = 'todo';
+            
+            document.getElementById('event-modal').classList.remove('hidden');
+        }
+
+        function openAddEventModalWithDate() {
+            openAddEventModal();
+            // Set date to calendar selected date
+            const dateStr = state.selectedDate.toISOString().split('T')[0];
+            document.getElementById('event-input-date').value = dateStr;
+        }
+
+        function closeEventModal() {
+            document.getElementById('event-modal').classList.add('hidden');
+        }
+
+        function openDetailModal(eventId) {
+            const evt = state.events.find(e => e.id === eventId);
+            if (!evt) return;
+
+            // Set detail info
+            const cat = state.categories.find(c => c.id === evt.category) || { name: '기타', color: '#94a3b8' };
+            const statusLabels = { todo: '시작 전', progress: '진행 중', completed: '완료' };
+            const priorityLabels = { high: '높음 🔴', medium: '보통 🟡', low: '낮음 🟢' };
+
+            const tagEl = document.getElementById('detail-tag');
+            tagEl.innerText = cat.name;
+            tagEl.style.backgroundColor = cat.color + '1F'; // 12% opacity
+            tagEl.style.color = cat.color;
+
+            document.getElementById('detail-title').innerText = evt.title;
+            document.getElementById('detail-date-time').innerText = `${evt.date} ${evt.startTime ? ' / ' + evt.startTime : ''}`;
+            document.getElementById('detail-priority').innerText = priorityLabels[evt.priority] || '보통';
+            document.getElementById('detail-status').innerText = statusLabels[evt.status] || '시작 전';
+            document.getElementById('detail-desc').innerText = evt.description || '메모 세부 설명이 기록되어 있지 않은 일정입니다.';
+
+            // Store ID on edit buttons
+            document.getElementById('detail-modal').setAttribute('data-current-id', eventId);
+
+            document.getElementById('detail-modal').classList.remove('hidden');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detail-modal').classList.add('hidden');
+        }
+
+        function handleEventFormSubmit(event) {
+            event.preventDefault();
+            
+            const eventId = document.getElementById('event-id').value;
+            const title = document.getElementById('event-input-title').value.trim();
+            const date = document.getElementById('event-input-date').value;
+            const startTime = document.getElementById('event-input-time').value;
+            const category = document.getElementById('event-input-category').value;
+            const priority = document.getElementById('event-input-priority').value;
+            const status = document.getElementById('event-input-status').value;
+            const description = document.getElementById('event-input-desc').value;
+
+            if (eventId) {
+                // Edit existing
+                const idx = state.events.findIndex(e => e.id === eventId);
+                if (idx !== -1) {
+                    state.events[idx] = { ...state.events[idx], title, date, startTime, category, priority, status, description };
+                    showToast('일정이 성공적으로 수정되었습니다.', 'success');
+                }
+            } else {
+                // Add new
+                const newEvt = {
+                    id: 'evt-' + Date.now(),
+                    title, date, startTime, category, priority, status, description
+                };
+                state.events.push(newEvt);
+                showToast('새 일정이 등록되었습니다.', 'success');
+            }
+
+            saveToLocalStorage();
+            closeEventModal();
+            
+            // Refresh current UI view
+            switchTab(state.activeTab);
+        }
+
+        function handleEditFromDetail() {
+            const eventId = document.getElementById('detail-modal').getAttribute('data-current-id');
+            const evt = state.events.find(e => e.id === eventId);
+            if (!evt) return;
+
+            // Populate form
+            document.getElementById('event-id').value = evt.id;
+            document.getElementById('event-input-title').value = evt.title;
+            document.getElementById('event-input-date').value = evt.date;
+            document.getElementById('event-input-time').value = evt.startTime || '';
+            document.getElementById('event-input-category').value = evt.category;
+            document.getElementById('event-input-priority').value = evt.priority;
+            document.getElementById('event-input-status').value = evt.status;
+            document.getElementById('event-input-desc').value = evt.description || '';
+
+            document.getElementById('modal-title').innerText = '일정 세부 정보 수정';
+            closeDetailModal();
+            document.getElementById('event-modal').classList.remove('hidden');
+        }
+
+        function handleDeleteFromDetail() {
+            const eventId = document.getElementById('detail-modal').getAttribute('data-current-id');
+            state.events = state.events.filter(e => e.id !== eventId);
+            saveToLocalStorage();
+            closeDetailModal();
+            switchTab(state.activeTab);
+            showToast('일정이 삭제되었습니다.', 'info');
+        }
+
+        // Toggle simple check status in dashboard/calendar lists
+        function toggleEventCompletion(eventId) {
+            const evt = state.events.find(e => e.id === eventId);
+            if (!evt) return;
+
+            evt.status = evt.status === 'completed' ? 'todo' : 'completed';
+            saveToLocalStorage();
+            switchTab(state.activeTab);
+            
+            const isCompleted = evt.status === 'completed';
+            showToast(`일정을 '${isCompleted ? '완료' : '진행 대기'}' 상태로 전환하였습니다.`, 'success');
+        }
+
+        function handleSearch(queryVal) {
+            const q = queryVal.toLowerCase().trim();
+            if (!q) {
+                switchTab(state.activeTab);
+                return;
+            }
+
+            // Temporarily intercept active view to display search result list
+            const currentTab = state.activeTab;
+            const container = document.getElementById('view-container');
+            
+            const matched = state.events.filter(e => 
+                e.title.toLowerCase().includes(q) || 
+                (e.description && e.description.toLowerCase().includes(q))
+            );
+
+            // Hide normal tabs
+            document.getElementById('view-dashboard').classList.add('hidden');
+            document.getElementById('view-calendar').classList.add('hidden');
+            document.getElementById('view-tasks').classList.add('hidden');
+            document.getElementById('view-analytics').classList.add('hidden');
+            document.getElementById('view-settings').classList.add('hidden');
+
+            // Find or create search wrapper
+            let searchDiv = document.getElementById('search-results-panel');
+            if (!searchDiv) {
+                searchDiv = document.createElement('div');
+                searchDiv.id = 'search-results-panel';
+                searchDiv.className = 'space-y-4';
+                container.appendChild(searchDiv);
+            }
+            searchDiv.innerHTML = `
+                <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3">
+                    <h3 class="font-bold text-slate-800 dark:text-slate-100">검색 결과 (${matched.length}건)</h3>
+                    <button onclick="clearSearch()" class="text-xs text-indigo-600 hover:underline">검색 닫기</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    ${matched.length === 0 ? `
+                        <div class="col-span-2 py-12 text-center text-slate-400">
+                            매치되는 일정 결과가 발견되지 않았습니다.
+                        </div>
+                    ` : matched.map(evt => {
+                        const cat = state.categories.find(c => c.id === evt.category) || { name: '기타', color: '#94a3b8' };
+                        return `
+                            <div onclick="openDetailModal('${evt.id}')" class="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700 shadow-sm hover:shadow-md cursor-pointer transition-all">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded text-white" style="background-color: ${cat.color}">
+                                        ${cat.name}
+                                    </span>
+                                    <span class="text-[10px] text-slate-400">${evt.date}</span>
+                                </div>
+                                <h4 class="text-xs font-bold text-slate-800 dark:text-slate-100">${evt.title}</h4>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('global-search');
+            input.value = '';
+            const panel = document.getElementById('search-results-panel');
+            if (panel) panel.remove();
+            switchTab(state.activeTab);
+        }
+
+        function toggleNotificationPanel() {
+            const panel = document.getElementById('notification-panel');
+            if (panel.classList.contains('hidden')) {
+                // Populate upcoming
+                const list = document.getElementById('notification-list');
+                const todayStr = new Date().toISOString().split('T')[0];
+                const highToday = state.events.filter(e => e.date === todayStr && e.priority === 'high' && e.status !== 'completed');
+
+                list.innerHTML = '';
+                if (highToday.length === 0) {
+                    list.innerHTML = `<p class="text-slate-400 text-center py-4">오늘 우선순위 일정이 정리되어 한산합니다.</p>`;
+                    document.getElementById('notif-badge').classList.add('hidden');
+                } else {
+                    document.getElementById('notif-badge').classList.remove('hidden');
+                    highToday.forEach(evt => {
+                        const card = document.createElement('div');
+                        card.className = "p-2 rounded-lg bg-rose-50 dark:bg-rose-950/20 text-rose-800 dark:text-rose-300 space-y-1";
+                        card.innerHTML = `
+                            <p class="font-bold text-[11px]">[중요] ${evt.title}</p>
+                            <p class="text-[9px] text-rose-600 dark:text-rose-400">오늘 완료해야 하는 하이라이트 작업입니다.</p>
+                        `;
+                        list.appendChild(card);
+                    });
+                }
+                panel.classList.remove('hidden');
+            } else {
+                panel.classList.add('hidden');
+            }
+        }
+
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `planflow_backup_${new Date().toISOString().split('T')[0]}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            showToast('일정 데이터 백업 파일 다운로드가 준비되었습니다.', 'success');
+        }
+
+        function triggerImport() {
+            document.getElementById('import-file-input').click();
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed.events && parsed.categories) {
+                        state.events = parsed.events;
+                        state.categories = parsed.categories;
+                        if (parsed.theme) state.theme = parsed.theme;
+
+                        saveToLocalStorage();
+                        switchTab(state.activeTab);
+                        populateCategoryDropdowns();
+                        showToast('성공적으로 일정 데이터를 복원해 가져왔습니다.', 'success');
+                    } else {
+                        showToast('유효하지 않은 백업 형식 파일입니다.', 'error');
+                    }
+                } catch (err) {
+                    showToast('파일을 파싱하는 동안 오류가 생겼습니다.', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // Data Reset Custom Modal helpers
+        function openResetConfirmModal() {
+            document.getElementById('reset-modal').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('reset-modal').classList.add('hidden');
+        }
+
+        function confirmResetData() {
+            state.events = defaultMockEvents;
+            state.categories = [
+                { id: 'cat-work', name: '업무', color: '#6366f1' },
+                { id: 'cat-personal', name: '개인', color: '#10b981' },
+                { id: 'cat-study', name: '학습', color: '#a855f7' },
+                { id: 'cat-health', name: '건강', color: '#ef4444' },
+                { id: 'cat-family', name: '모임', color: '#f59e0b' }
+            ];
+            state.theme = 'light';
+            document.documentElement.classList.remove('dark');
+            
+            saveToLocalStorage();
+            closeResetModal();
+            populateCategoryDropdowns();
+            switchTab('dashboard');
+            
+            showToast('데이터베이스가 완전히 초기 상태로 복구되었습니다.', 'info');
+        }
+    </script>
+</body>
+</html>
